@@ -1,0 +1,61 @@
+version: '3.8'
+services:
+  pg-0:
+    image: bitnami/postgresql-repmgr:15
+    container_name: pg-0
+    restart: unless-stopped
+    environment:
+      - POSTGRESQL_POSTGRES_PASSWORD=postgres
+      - POSTGRESQL_PASSWORD=app_pass
+      - POSTGRESQL_USERNAME=app
+      - POSTGRESQL_DATABASE=appdb
+      - REPMGR_PARTNER_NODES=pg-0,pg-1
+      - REPMGR_NODE_NAME=pg-0
+      - REPMGR_NODE_NETWORK_NAME=pg-0
+      - REPMGR_PRIMARY_HOST=pg-0
+      - REPMGR_USERNAME=repmgr
+      - REPMGR_PASSWORD=repmgr_pass
+    volumes:
+      - pg0_data:/bitnami/postgresql
+    ports:
+      - "5432:5432"
+
+  pg-1:
+    image: bitnami/postgresql-repmgr:15
+    container_name: pg-1
+    restart: unless-stopped
+    environment:
+      - POSTGRESQL_POSTGRES_PASSWORD=postgres
+      - POSTGRESQL_PASSWORD=app_pass
+      - POSTGRESQL_USERNAME=app
+      - POSTGRESQL_DATABASE=appdb
+      - REPMGR_PARTNER_NODES=pg-0,pg-1
+      - REPMGR_NODE_NAME=pg-1
+      - REPMGR_NODE_NETWORK_NAME=pg-1
+      - REPMGR_PRIMARY_HOST=pg-0
+      - REPMGR_USERNAME=repmgr
+      - REPMGR_PASSWORD=repmgr_pass
+    volumes:
+      - pg1_data:/bitnami/postgresql
+    ports:
+      - "5433:5432"
+
+  app:
+    build: ./app
+    container_name: dr-sim-app
+    restart: unless-stopped
+    environment:
+      - DB_HOSTS=pg-0,pg-1
+      - DB_PORT=5432
+      - DB_NAME=appdb
+      - DB_USER=app
+      - DB_PASS=app_pass
+    depends_on:
+      - pg-0
+      - pg-1
+    ports:
+      - "5000:5000"
+
+volumes:
+  pg0_data:
+  pg1_data:
